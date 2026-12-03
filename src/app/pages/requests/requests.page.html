@@ -127,9 +127,9 @@
             <div class="request-card__meet-info" *ngIf="item.appointment?.kind === 'Videollamada' && item.appointment?.meeting_url">
               <mat-icon class="request-card__meet-icon">videocam</mat-icon>
               <span class="meet-label">Enlace de acceso a sala:</span>
-              <a [href]="item.appointment.meeting_url" target="_blank" rel="noopener" class="meet-url">
+              <a href="#" (click)="openAuthorizedMeeting($event, item.appointment.id, item.appointment.meeting_url)" class="meet-url">
                 <mat-icon>launch</mat-icon>
-                <span>Abrir Google Meet</span>
+                <span>Abrir sala de videollamada</span>
               </a>
             </div>
             
@@ -157,7 +157,7 @@
             *ngIf="hasVideoMeeting(item)"
             type="button"
             class="request-btn request-btn--success"
-            (click)="openMeeting($event, item.appointment?.meeting_url)"
+            (click)="openAuthorizedMeeting($event, item.appointment?.id, item.appointment?.meeting_url)"
           >
             <mat-icon>videocam</mat-icon>
             <span>Unirse</span>

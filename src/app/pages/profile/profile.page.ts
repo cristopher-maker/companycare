@@ -198,7 +198,7 @@ export class ProfilePage implements OnInit {
     if (!email) return;
 
     try {
-      const redirectTo = `${window.location.origin}/#/reset-password`;
+      const redirectTo = this.auth.getPasswordResetRedirectUrl();
       await this.auth.sendPasswordReset(email, redirectTo);
       this.showToast('Te hemos enviado un correo seguro para restablecer tu contraseña.', 'info');
     } catch (err: any) {

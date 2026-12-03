@@ -82,6 +82,12 @@ export class AuthService {
     if (error) throw error;
   }
 
+  public getPasswordResetRedirectUrl(): string {
+    const appBaseUrl = new URL(document.baseURI);
+    const appBasePath = appBaseUrl.pathname.endsWith('/') ? appBaseUrl.pathname : `${appBaseUrl.pathname}/`;
+    return `${appBaseUrl.origin}${appBasePath}#/reset-password`;
+  }
+
   public async updateUserPassword(password: string): Promise<void> {
     const { error } = await this.supabase.client.auth.updateUser({ password });
     if (error) throw error;

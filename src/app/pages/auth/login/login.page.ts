@@ -86,7 +86,7 @@ export class LoginPage implements OnDestroy {
       const email = this.email.trim();
       if (!email) throw new Error('Ingresa tu email para enviarte el link.');
 
-      const redirectTo = `${window.location.origin}/reset-password`;
+      const redirectTo = this.auth.getPasswordResetRedirectUrl();
       await this.auth.sendPasswordReset(email, redirectTo);
       this.success = 'Te enviamos un link para cambiar tu contraseña.';
     } catch (e: any) {

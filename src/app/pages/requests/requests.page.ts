@@ -138,6 +138,50 @@ export class RequestsPage implements OnInit, OnDestroy {
     return item.appointment?.kind === 'Videollamada' && !!item.appointment.meeting_url;
   }
 
+  public async openAuthorizedMeeting(event: Event, appointmentId: string, roomUrl: string | null): Promise<void> {
+    event.preventDefault();
+    if (!roomUrl) return;
+    const { data: sessionData } = await this.supabase.client.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) {
+      this.error = 'Tu sesión expiró. Vuelve a iniciar sesión para entrar a la videollamada.';
+      return;
+    }
+    const { data, error } = await this.supabase.client.functions.invoke('create-daily-room', {
+      body: { appointmentId },
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (error || !data?.token) {
+      let detail = data?.detail ? ` ${String(data.detail)}` : '';
+      const context = (error as any)?.context;
+      if (context instanceof Response) {
+        try {
+          const payload = await context.clone().json();
+          if (payload?.error) {
+            detail = payload.detail ? ` ${String(payload.detail)}` : '';
+            this.error = `${String(payload.error)}${detail}`;
+            return;
+          }
+          if (payload?.message) {
+            this.error = String(payload.message);
+            return;
+          }
+        } catch {
+          // Fall through to the SDK error and HTTP status below.
+        }
+        this.error = `La función respondió HTTP ${context.status}.${detail}`;
+        return;
+      }
+      this.error = data?.error
+        ? `${String(data.error)}${detail}`
+        : error?.message || 'La función no devolvió el token de acceso. Revisa el despliegue y los logs de create-daily-room en Supabase.';
+      return;
+    }
+    const joinUrl = new URL(roomUrl);
+    joinUrl.searchParams.set('t', data.token);
+    window.open(joinUrl.toString(), '_blank', 'noopener,noreferrer');
+  }
+
   public isPendingVideoMeeting(item: CareRequestRow): boolean {
     return item.appointment?.kind === 'Videollamada' && !item.appointment.meeting_url;
   }
@@ -207,10 +251,4 @@ export class RequestsPage implements OnInit, OnDestroy {
     this.goToPage(this.currentPage + 1);
   }
 
-  public openMeeting(event: MouseEvent, url: string | null | undefined): void {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!url) return;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
 }

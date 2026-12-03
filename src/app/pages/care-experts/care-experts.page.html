@@ -664,16 +664,15 @@
                 <!-- Acciones de Reunión / Videollamada / Llamada -->
                 <div class="ce-appointment-actions-row">
                   <ng-container *ngIf="app.kind === 'Videollamada'">
-                    <a
+                    <button
                       *ngIf="app.meeting_url"
-                      [href]="app.meeting_url"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      type="button"
                       class="ce-action-btn ce-action-btn--primary"
+                      (click)="openMeeting(app)"
                     >
                       <mat-icon>videocam</mat-icon>
                       <span>Unirse a la videollamada</span>
-                    </a>
+                    </button>
                     <button
                       *ngIf="app.meeting_url"
                       type="button"
@@ -681,7 +680,7 @@
                       (click)="copyMeetingLink(app)"
                     >
                       <mat-icon>content_copy</mat-icon>
-                      <span>{{ copiedMeetingId === app.id ? '¡Link copiado!' : 'Copiar link Meet' }}</span>
+                      <span>{{ copiedMeetingId === app.id ? '¡Link copiado!' : 'Copiar enlace de sala' }}</span>
                     </button>
                     <div *ngIf="!app.meeting_url" class="ce-appointment-pending">
                       <mat-icon>hourglass_empty</mat-icon>

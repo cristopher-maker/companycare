@@ -84,7 +84,7 @@ const FALLBACK_RESOURCES: ResourceItem[] = [
         heading: 'Paso a Paso para Agendar tu Cita',
         body: 'En este video te mostramos cómo utilizar la plataforma Company Care para seleccionar tu modalidad de atención, elegir la fecha y horario disponible, e ingresar la información de contacto.',
         bullets: [
-          'Selecciona tu modalidad: Videollamada (Google Meet) o llamada telefónica directa',
+          'Selecciona tu modalidad: Videollamada o llamada telefónica directa',
           'Elige la fecha y el bloque horario disponible en tiempo real',
           'Ingresa tus datos de contacto y el contexto o motivo de la consulta',
           'Recibe la confirmación inmediata y los enlaces de conexión a la sesión'

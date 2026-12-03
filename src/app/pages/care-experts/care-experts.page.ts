@@ -993,9 +993,9 @@ export class CareExpertsPage implements OnInit, OnDestroy {
       this.activeRequestChannel = this.appointmentKind;
 
       if (this.appointmentKind === 'Videollamada' && appointmentId) {
-        const { error: meetingError } = await this.createGoogleMeetForAppointment(appointmentId);
+        const { error: meetingError } = await this.createDailyRoomForAppointment(appointmentId);
         if (meetingError) {
-          alert(`La cita se creó, pero no se pudo generar el enlace de Google Meet. ${meetingError}`);
+          alert(`La cita se creó, pero no se pudo generar la sala de videollamada. ${meetingError}`);
         }
       }
 
@@ -1123,7 +1123,18 @@ export class CareExpertsPage implements OnInit, OnDestroy {
 
   public openMeeting(appointment: AppointmentRow): void {
     if (!appointment.meeting_url) return;
-    window.open(appointment.meeting_url, '_blank', 'noopener,noreferrer');
+    void this.openAuthorizedDailyMeeting(appointment.id, appointment.meeting_url);
+  }
+
+  private async openAuthorizedDailyMeeting(appointmentId: string, roomUrl: string): Promise<void> {
+    const { data, error } = await this.getDailyMeetingAccess(appointmentId);
+    if (error || !data?.token) {
+      alert(error || 'La función create-daily-room aún no devuelve un token. Despliégala de nuevo en Supabase y vuelve a intentarlo.');
+      return;
+    }
+    const joinUrl = new URL(roomUrl);
+    joinUrl.searchParams.set('t', data.token);
+    window.open(joinUrl.toString(), '_blank', 'noopener,noreferrer');
   }
 
   public async copyMeetingLink(appointment: AppointmentRow): Promise<void> {
@@ -1761,7 +1772,7 @@ export class CareExpertsPage implements OnInit, OnDestroy {
     const { data, error } = await this.supabase.client
       .from('appointments')
       .select(
-        'id, request_id, employee_id, expert_id, kind, scheduled_for, notes, status, created_at, meeting_provider, meeting_url, meeting_code, meeting_space_name'
+          'id, request_id, employee_id, expert_id, kind, scheduled_for, notes, status, created_at, meeting_provider, meeting_url, meeting_code, meeting_space_name'
       )
       .eq('employee_id', userId)
       .order('scheduled_for', { ascending: true })
@@ -2560,16 +2571,21 @@ export class CareExpertsPage implements OnInit, OnDestroy {
     );
   }
 
-  private async createGoogleMeetForAppointment(appointmentId: string): Promise<{ error: string | null }> {
+  private async createDailyRoomForAppointment(appointmentId: string): Promise<{ error: string | null }> {
+    const { error } = await this.getDailyMeetingAccess(appointmentId);
+    return { error };
+  }
+
+  private async getDailyMeetingAccess(appointmentId: string): Promise<{ data: any; error: string | null }> {
     const session = await this.supabase.client.auth.getSession();
     const accessToken = session.data.session?.access_token;
 
     if (!accessToken) {
-      return { error: 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo otra vez.' };
+      return { data: null, error: 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo otra vez.' };
     }
 
     const { data, error } = await this.supabase.client.functions.invoke(
-      'create-google-meet',
+      'create-daily-room',
       {
         body: { appointmentId },
         headers: {
@@ -2587,13 +2603,13 @@ export class CareExpertsPage implements OnInit, OnDestroy {
           if (payload?.error) {
             const detail = payload?.detail ? ` ${String(payload.detail)}` : '';
             const code = payload?.code ? ` (${String(payload.code)})` : '';
-            return { error: `${String(payload.error)}${code}${detail}` };
+            return { data: null, error: `${String(payload.error)}${code}${detail}` };
           }
         } catch {
           try {
             const text = await context.text();
             if (text.trim()) {
-              return { error: text };
+              return { data: null, error: text };
             }
           } catch {
             // ignore secondary parsing errors
@@ -2603,19 +2619,20 @@ export class CareExpertsPage implements OnInit, OnDestroy {
 
       if (error.message === 'Failed to send a request to the Edge Function') {
         return {
+          data: null,
           error:
-            'No se pudo conectar con la Edge Function. Verifica que `create-google-meet` esté desplegada y que la configuración CORS/JWT actualizada ya esté publicada en Supabase.',
+            'No se pudo conectar con la Edge Function. Verifica que `create-daily-room` esté desplegada y que la configuración CORS/JWT actualizada ya esté publicada en Supabase.',
         };
       }
 
-      return { error: error.message };
+      return { data: null, error: error.message };
     }
 
     if ((data as any)?.error) {
-      return { error: String((data as any).error) };
+      return { data: null, error: String((data as any).error) };
     }
 
-    return { error: null };
+    return { data, error: null };
   }
 
   // ── Followup Tracking ──────────────────────────────────────
